@@ -5,11 +5,13 @@
 #include "headers/pins.h"
 #include "headers/bus.h"
 #include "headers/linalg.h"
+#include "headers/utilities.h"
 #include "hardware/pwm.h"
 #include "hardware/clocks.h"
 #include "string.h"
 
-#define ICM45686_FIFO_PACKET_COUNT 6
+#define ICM45686_MAXIMUM_FIFO_PACKET_COUNT 50
+#define ICM45686_DESIRED_FIFO_PACKET_COUNT 12
 
 typedef enum error_code_t{
     no_error,
@@ -128,9 +130,9 @@ typedef struct imu_data{
     double gyro_data[3];
     double accel_data[3];
     bool interrupt1_flag;
-    imu_fifo_20bit fifo_array_20[ICM45686_FIFO_PACKET_COUNT];
-    uint8_t raw_fifo_data[20*ICM45686_FIFO_PACKET_COUNT+1]; //Yeah this needs to be better
-    uint8_t dummy_tx_bytes[20*ICM45686_FIFO_PACKET_COUNT+1]; //Need to send some shit to get the good stuff back
+    imu_fifo_20bit fifo_array_20[ICM45686_MAXIMUM_FIFO_PACKET_COUNT];
+    uint8_t raw_fifo_data[20*ICM45686_MAXIMUM_FIFO_PACKET_COUNT+1]; //Yeah this needs to be better
+    uint8_t dummy_tx_bytes[20*ICM45686_MAXIMUM_FIFO_PACKET_COUNT+1]; //Need to send some shit to get the good stuff back
     uint16_t fifo_packet_size; //Size of the packet, currently 20
 }imu_data;
 
@@ -460,5 +462,12 @@ void icm45686_print_error(error_code_t error);
 
 #define ICM45686_TMST_EN_MASK  (1 << 0)
 #define ICM45686_TMST_EN       (1 << 0)
+
+
+#define ICM45686_INT_PULSE_MIN_ON_INTF0 0x69
+#define ICM45686_INT_PULSE_MIN_ON_INTF1 0x6A
+#define ICM45686_INT_TPULSE_DURATION_MASK ((1 << 2) | (1 << 1) | (1 << 0))
+#define ICM45686_INT_TPULSE_DURATION_8_US 1
+#define ICM45686_INT_TPULSE_DURATION_100_US 0    
 
 #endif

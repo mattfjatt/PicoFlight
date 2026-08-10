@@ -49,7 +49,8 @@ add_executable(main main.c
         src/servo.c
         src/controller.c
         src/optimizer.c
-        src/config.c)
+        src/config.c
+        src/utilities.c)
 
 pico_set_program_name(main "main")
 pico_set_program_version(main "0.1")
