@@ -6,15 +6,15 @@ static const uint16_t PWM_WRAP_VALUE = 3749;
 
 static volatile uint32_t int1_counter_imu0 = 0;
 static volatile uint32_t int1_prev_time_imu0 = 2;
-static volatile uint32_t int1_time_imu0 = 3;
+static volatile int32_t int1_time_imu0 = 3;
 
 static volatile uint32_t int1_counter_imu1 = 0;
 static volatile uint32_t int1_prev_time_imu1 = 2;
-static volatile uint32_t int1_time_imu1 = 3;
+static volatile int32_t int1_time_imu1 = 3;
 
 static volatile uint32_t int1_counter_imu2 = 0;
 static volatile uint32_t int1_prev_time_imu2 = 2;
-static volatile uint32_t int1_time_imu2 = 3;
+static volatile int32_t int1_time_imu2 = 3;
 
 static volatile int32_t k = 0;
 
@@ -35,25 +35,25 @@ void icm45686_int1_callback(uint gpio, uint32_t events)
     
     if(gpio == imu0.imu_pins.int_pin){
         imu0.imu_data.interrupt1_flag = true;
-        int1_prev_time_imu0 = int1_time_imu0;
+        // int1_prev_time_imu0 = int1_time_imu0;
         int1_time_imu0 = time_us_32();
-        int1_counter_imu0++;
+        // int1_counter_imu0++;
         k++;
     }
     
     if(gpio == imu1.imu_pins.int_pin){
         imu1.imu_data.interrupt1_flag = true;
-        int1_prev_time_imu1 = int1_time_imu1;
+        // int1_prev_time_imu1 = int1_time_imu1;
         int1_time_imu1 = time_us_32();
-        int1_counter_imu1++;
+        // int1_counter_imu1++;
         k++;
     }
     
     if(gpio == imu2.imu_pins.int_pin){
         imu2.imu_data.interrupt1_flag = true;
-        int1_prev_time_imu2 = int1_time_imu2;
+        // int1_prev_time_imu2 = int1_time_imu2;
         int1_time_imu2 = time_us_32();
-        int1_counter_imu2++;
+        // int1_counter_imu2++;
         k-=2;
     }
 }
@@ -109,94 +109,72 @@ void icm45686_init()
 
     //sleep_ms(2500);
 
-    int test = 0;
-    uint64_t counter = 0;
+    icm45686_sync_sample_phase_all_imus(); //Briefly disables interrupts
 
-    //Flush the fifo
-    icm45686_read_modify_write_register(ICM45686_FIFO_CONFIG2, ICM45686_FIFO_FLUSH, ICM45686_FIFO_FLUSH_MASK, imu0.imu_pins.cs_pin);
-    icm45686_read_modify_write_register(ICM45686_FIFO_CONFIG2, ICM45686_FIFO_FLUSH, ICM45686_FIFO_FLUSH_MASK, imu1.imu_pins.cs_pin);
-    icm45686_read_modify_write_register(ICM45686_FIFO_CONFIG2, ICM45686_FIFO_FLUSH, ICM45686_FIFO_FLUSH_MASK, imu2.imu_pins.cs_pin);
+    icm45686_flush_fifo_all_imus(); //Briefly disables interrupts
+
+   
 
     error_code_t err;
     double f_lp_imu0 = 0;
     double f_lp_imu1 = 0;
     double f_lp_imu2 = 0;
-
+    uint64_t counter = 0;
     k = 0;
     while (1)
     {
         if(imu0.imu_data.interrupt1_flag){
             imu0.imu_data.interrupt1_flag = false;
-            
             f_lp_imu0 = 0.999*f_lp_imu0 + 0.001*1000000.0/(int1_time_imu0 - int1_prev_time_imu0);
-            //PRINTNUM("i0 = %f\n", f_lp_imu0); //6373
-            test++;
             //PRINT("IMU0\n");
             if(imu0.imu_cfg.mode == imu_fifo){
                 err = icm45686_get_fifo_buffer(&imu0);
                 icm45686_print_error(err);
+                //Print the first timestamp to check if they are aligned across IMUS
+                // PRINTNUM("i0 = %u\n", imu0.imu_data.fifo_array_20[0].sample_timestamp);
             }
-            
-            // for(int i = 0; i < ICM45686_DESIRED_FIFO_PACKET_COUNT; i++){
-            //     // linalg_vecscalmult(3,imu0.imu_data.fifo_array_20[i].gyro_data, imu0.imu_data.fifo_array_20[i].gyro_data, 180.0/3.14);
-            //     // linalg_printvec(3, imu0.imu_data.fifo_array_20[i].gyro_data);
-            //     PRINTNUM("i = %u: ", i);
-            //     PRINTNUM("t = %u\n", (uint16_t)(imu0.imu_data.fifo_array_20[i].sample_timestamp));
-            // }
         }
 
         if(imu1.imu_data.interrupt1_flag){
             imu1.imu_data.interrupt1_flag = false;
             f_lp_imu1 = 0.999*f_lp_imu1 + 0.001*1000000.0/(int1_time_imu1 - int1_prev_time_imu1);
-            //PRINTNUM("i1 = %f\n", f_lp_imu1); //6319
-            test++;
             //PRINT("IMU1\n");
             
             if(imu1.imu_cfg.mode == imu_fifo){
                 err = icm45686_get_fifo_buffer(&imu1);
                 icm45686_print_error(err);
+                // PRINTNUM("i1 = %u\n", imu1.imu_data.fifo_array_20[0].sample_timestamp);
             }
-            // for(int i = 0; i < ICM45686_DESIRED_FIFO_PACKET_COUNT; i++){
-            //     // linalg_vecscalmult(3,imu0.imu_data.fifo_array_20[i].gyro_data, imu0.imu_data.fifo_array_20[i].gyro_data, 180.0/3.14);
-            //     // linalg_printvec(3, imu0.imu_data.fifo_array_20[i].gyro_data);
-            //     PRINTNUM("i = %u: ", i);
-            //     PRINTNUM("t = %u\n", (uint16_t)(imu1.imu_data.fifo_array_20[i].sample_timestamp));
-            // }
         }
 
         if(imu2.imu_data.interrupt1_flag){
             imu2.imu_data.interrupt1_flag = false;
             f_lp_imu2 = 0.999*f_lp_imu2 + 0.001*1000000.0/(int1_time_imu2 - int1_prev_time_imu2);
-            //PRINTNUM("i2 = %f\n", f_lp_imu2); //6322
-            test-=2;
             //PRINT("IMU2\n");
             if(imu2.imu_cfg.mode == imu_fifo){
                 err = icm45686_get_fifo_buffer(&imu2);
                 icm45686_print_error(err);
+                // PRINTNUM("i2 = %u\n", imu2.imu_data.fifo_array_20[0].sample_timestamp);
             }
-            // for(int i = 0; i < ICM45686_DESIRED_FIFO_PACKET_COUNT; i++){
-            //     // linalg_vecscalmult(3,imu0.imu_data.fifo_array_20[i].gyro_data, imu0.imu_data.fifo_array_20[i].gyro_data, 180.0/3.14);
-            //     // linalg_printvec(3, imu0.imu_data.fifo_array_20[i].gyro_data);
-            //     PRINTNUM("i = %u: ", i);
-            //     PRINTNUM("t = %u\n", (uint16_t)(imu2.imu_data.fifo_array_20[i].sample_timestamp));
-            // }
         }
 
         if(!((counter++) % 1000000)){
-            PRINTNUM("i0 = %f ", f_lp_imu0);
-            PRINTNUM("i1 = %f ", f_lp_imu1);
-            PRINTNUM("i2 = %f\n", f_lp_imu2);
+            // PRINTNUM("i0 = %f ", f_lp_imu0);
+            // PRINTNUM("i1 = %f ", f_lp_imu1);
+            // PRINTNUM("i2 = %f\n", f_lp_imu2);
+            // printf("t0: %u, %u\n",  imu0.imu_data.fifo_array_20[0].sample_timestamp,
+            //                         imu0.imu_data.fifo_array_20[1].sample_timestamp);
+
+            // printf("t1: %u, %u\n",  imu1.imu_data.fifo_array_20[0].sample_timestamp,
+            //                         imu1.imu_data.fifo_array_20[1].sample_timestamp);
+
+            // printf("t2: %u, %u\n",  imu2.imu_data.fifo_array_20[0].sample_timestamp,
+            //                         imu2.imu_data.fifo_array_20[1].sample_timestamp);
+
+            // PRINTNUM("t1 = %d ", imu1.imu_data.fifo_array_20[0].sample_timestamp);
+            // PRINTNUM("t2 = %d\n", imu2.imu_data.fifo_array_20[0].sample_timestamp);
+            printf("%d, %d, %d\n", int1_time_imu0 - int1_time_imu1, int1_time_imu1 - int1_time_imu2, int1_time_imu2 - int1_time_imu0);
             PRINTNUM("k = %d\n", k);
-            //PRINTNUM("test = %d\n", test);
-            // PRINTNUM("t = %d. ", time_us_32());
-            // PRINTNUM("i0 = %d\n", int1_counter_imu0);
-
-            //PRINTNUM("fi0 = %f\n", int1_counter_imu0/(time_us_32()/1000000.0));
-
-            // PRINTNUM("i1 = %d\n", int1_counter_imu1);
-            // PRINTNUM("i2 = %d\n", int1_counter_imu2);
-            // PRINTNUM("d0 = %d\n", int1_counter_imu0 - int1_counter_imu1);
-            //PRINTNUM("d1 = %d\n", int1_counter_imu1 - int1_counter_imu2);
         }
     }
 }
@@ -362,7 +340,7 @@ error_code_t icm45686_get_fifo_buffer(imu* imu_dev)
     uint16_t packet_size = imu_dev->imu_data.fifo_packet_size;
 
     if(packet_count != ICM45686_DESIRED_FIFO_PACKET_COUNT){
-        switch (imu_dev->imu_pins.cs_pin)
+        switch (imu_dev->imu_pins.cs_pin) //Using cs pin to determine which imu object was passed to the function
         {
         case PF_ICM45686_0_CS:
             PRINT("IMU0: ");
@@ -380,7 +358,6 @@ error_code_t icm45686_get_fifo_buffer(imu* imu_dev)
             break;
         }
         PRINTNUM("c = %d. ", packet_count);
-        PRINTNUM("t[s] = %f\n", (float)(time_us_32())/1000000);
     }
 
     if(packet_count > ICM45686_MAXIMUM_FIFO_PACKET_COUNT){
@@ -878,6 +855,68 @@ void icm45686_set_config(const imu* imu_dev)
     sleep_ms(100); //Takes the gyro 35 ms to start
 }
 
+void icm45686_sync_sample_phase_all_imus()
+{
+    //Align the IMUs to sample their sensors in-phase with each other.
+    //The align-command must be sent to all three as simultaneously as possible, will read the value from each register before writing,
+    //as opposed to performing an RMW at each stage
+    uint8_t tx[2];
+    uint8_t rx[2];
+    icm45686_read_from_register(ICM45686_RTC_CONFIG, tx, rx, sizeof(tx), imu0.imu_pins.cs_pin);
+    uint8_t imu0_rtc_config = rx[1] | ICM45686_RTC_ALIGN;
+
+    icm45686_read_from_register(ICM45686_RTC_CONFIG, tx, rx, sizeof(tx), imu1.imu_pins.cs_pin);
+    uint8_t imu1_rtc_config = rx[1] | ICM45686_RTC_ALIGN;
+
+    icm45686_read_from_register(ICM45686_RTC_CONFIG, tx, rx, sizeof(tx), imu2.imu_pins.cs_pin);
+    uint8_t imu2_rtc_config = rx[1] | ICM45686_RTC_ALIGN;
+
+    //Now, write directly to all three in sequence without the interleaved reads
+
+    uint32_t interrupt_status = save_and_disable_interrupts();
+
+    tx[1] = imu0_rtc_config;
+    icm45686_write_to_register(ICM45686_RTC_CONFIG, tx, rx, sizeof(tx), imu0.imu_pins.cs_pin);
+
+    tx[1] = imu1_rtc_config;
+    icm45686_write_to_register(ICM45686_RTC_CONFIG, tx, rx, sizeof(tx), imu1.imu_pins.cs_pin);
+
+    tx[1] = imu2_rtc_config;
+    icm45686_write_to_register(ICM45686_RTC_CONFIG, tx, rx, sizeof(tx), imu2.imu_pins.cs_pin);
+
+    restore_interrupts_from_disabled(interrupt_status);
+}
+
+void icm45686_flush_fifo_all_imus()
+{
+    //To flush the fifos off all three IMUs as simultanesously as possible, first read the regs, the write all three instead of interleaving the reads
+    uint8_t tx[2];
+    uint8_t rx[2];
+    icm45686_read_from_register(ICM45686_FIFO_CONFIG2, tx, rx, sizeof(tx), imu0.imu_pins.cs_pin);
+    uint8_t imu0_fifo_config2 = rx[1] | ICM45686_FIFO_FLUSH;
+
+    icm45686_read_from_register(ICM45686_FIFO_CONFIG2, tx, rx, sizeof(tx), imu1.imu_pins.cs_pin);
+    uint8_t imu1_fifo_config2 = rx[1] | ICM45686_FIFO_FLUSH;
+
+    icm45686_read_from_register(ICM45686_FIFO_CONFIG2, tx, rx, sizeof(tx), imu2.imu_pins.cs_pin);
+    uint8_t imu2_fifo_config2 = rx[1] | ICM45686_FIFO_FLUSH;
+
+    //Now, write directly to all three in sequence without the interleaved reads
+
+    uint32_t interrupt_status = save_and_disable_interrupts();
+
+    tx[1] = imu0_fifo_config2;
+    icm45686_write_to_register(ICM45686_FIFO_CONFIG2, tx, rx, sizeof(tx), imu0.imu_pins.cs_pin);
+
+    tx[1] = imu1_fifo_config2;
+    icm45686_write_to_register(ICM45686_FIFO_CONFIG2, tx, rx, sizeof(tx), imu1.imu_pins.cs_pin);
+
+    tx[1] = imu2_fifo_config2;
+    icm45686_write_to_register(ICM45686_FIFO_CONFIG2, tx, rx, sizeof(tx), imu2.imu_pins.cs_pin);
+
+    restore_interrupts_from_disabled(interrupt_status);
+}
+
 //Configuration
 
 error_code_t icm45686_configure_default_config(imu* imu_dev, imu_mode_t default_mode)
@@ -1220,6 +1259,16 @@ void icm45686_print_error(error_code_t error)
         PRINT("ICM UNKNOWN ERROR\n");
         break;
     }
+}
+
+void icm45686_rtc_align(const imu* imu_dev)
+{
+    icm45686_read_modify_write_register(ICM45686_RTC_CONFIG, ICM45686_RTC_ALIGN, ICM45686_RTC_ALIGN_MASK, imu_dev->imu_pins.cs_pin);
+}
+
+void icm45686_flush_fifo(const imu* imu_dev)
+{
+    icm45686_read_modify_write_register(ICM45686_FIFO_CONFIG2, ICM45686_FIFO_FLUSH, ICM45686_FIFO_FLUSH_MASK, imu_dev->imu_pins.cs_pin);
 }
 
 //SPI comms

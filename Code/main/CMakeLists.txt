@@ -50,10 +50,13 @@ add_executable(main main.c
         src/controller.c
         src/optimizer.c
         src/config.c
-        src/utilities.c)
+        src/utilities.c
+        src/sensors.c)
 
 pico_set_program_name(main "main")
 pico_set_program_version(main "0.1")
+
+target_compile_definitions(main PRIVATE PICO_DEFAULT_UART_BAUD_RATE=115200)
 
 # Modify the below lines to enable/disable output over UART/USB
 pico_enable_stdio_uart(main 0)

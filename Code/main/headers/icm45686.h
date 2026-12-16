@@ -8,10 +8,11 @@
 #include "headers/utilities.h"
 #include "hardware/pwm.h"
 #include "hardware/clocks.h"
+#include "hardware/sync.h"
 #include "string.h"
 
 #define ICM45686_MAXIMUM_FIFO_PACKET_COUNT 50
-#define ICM45686_DESIRED_FIFO_PACKET_COUNT 12
+#define ICM45686_DESIRED_FIFO_PACKET_COUNT 6
 
 typedef enum error_code_t{
     no_error,
@@ -160,6 +161,12 @@ void icm45686_get_imu_data(imu* imu_dev);
 
 error_code_t icm45686_get_fifo_buffer(imu* imu_dev);
 
+//Not sure which category these goes under, it's not a setter, getter, or configurer
+
+void icm45686_rtc_align(const imu* imu_dev); //Resets the clock used for timestamps in FIFO for multi-imu synchronization
+
+void icm45686_flush_fifo(const imu* imu_dev); //Flushes the FIFO 
+
 //The "configure" functions update the struct while the "set" functions write the value to the IMU
 
 error_code_t icm45686_configure_default_config(imu* imu_dev, imu_mode_t default_mode); //Returns a default config struct that can be used
@@ -208,6 +215,12 @@ void icm45686_set_rp2350_pwm_signal(); //Sets PWM frequency at 50% duty cycle
 
 void icm45686_set_rp2350_clock_out();
 
+//Other functions
+
+void icm45686_sync_sample_phase_all_imus();
+
+void icm45686_flush_fifo_all_imus();
+
 void icm45686_read_from_register(uint8_t dev_register, uint8_t* tx_buf, uint8_t* rx_buf, uint32_t n_bytes, uint8_t cs_pin);
 
 void icm45686_write_to_register(uint8_t dev_register, uint8_t* tx_buf, uint8_t* rx_buf, uint8_t n_bytes, uint8_t cs_pin);
@@ -221,8 +234,6 @@ void icm45686_write_indirect_register(uint16_t bank, uint8_t ireg, uint8_t ireg_
 void icm45686_read_modify_write_indirect_register(uint16_t bank, uint8_t ireg, uint8_t ireg_value, uint8_t mask, uint8_t cs_pin);
 
 void icm45686_int1_callback(uint gpio, uint32_t events);
-
-void icm45686_TEST_FIFO();
 
 void icm45686_print_error(error_code_t error);
 
