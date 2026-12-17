@@ -130,7 +130,7 @@ typedef struct imu_data{
     //New data available flag if data-ready interrupt is enabled. Data getter function must set this flag back to zero
     double gyro_data[3];
     double accel_data[3];
-    bool interrupt1_flag;
+    volatile bool interrupt1_flag;
     imu_fifo_20bit fifo_array_20[ICM45686_MAXIMUM_FIFO_PACKET_COUNT];
     uint8_t raw_fifo_data[20*ICM45686_MAXIMUM_FIFO_PACKET_COUNT+1]; //Yeah this needs to be better
     uint8_t dummy_tx_bytes[20*ICM45686_MAXIMUM_FIFO_PACKET_COUNT+1]; //Need to send some shit to get the good stuff back
